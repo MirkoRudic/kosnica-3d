@@ -27,7 +27,7 @@ Primeri pravih 3MF fajlova iz Creality Print-a su u `moduli/model3d/primeri/`.
 ## Arhitektura
 | Fajl | Šta radi |
 |---|---|
-| `kosnica3d.pyw` | Server (stdlib `ThreadingHTTPServer`) na 127.0.0.1:8801. Služi `static/`, otvara Edge `--app` prozor i ikonicu pored sata (Otvori/Ugasi). Ima `/health` (app, version, pid, label), `POST /api/shutdown` (`keep_window` za restart) i `GET/POST /api/update`. Pokretanje sa `--restart` gasi stari server i diže novi bez novog prozora. |
+| `kosnica3d.pyw` | Server (stdlib `ThreadingHTTPServer`) na 127.0.0.1:8801. Služi `static/`, otvara sopstveni prozor (`k3d/appwindow.py`, VAJB modul, WebView2; Edge `--app` ako nije dostupan ili uz `--edge`) i ikonicu pored sata (Otvori/Ugasi). X gasi app (P4; nema šta da se sačuva, stanje projekta se ne čuva). Drugi start dovodi prozor napred (`/api/show`). Ima `/health` (app, version, pid, label), `POST /api/shutdown` (`keep_window` za restart) i `GET/POST /api/update`. Pokretanje sa `--restart` gasi stari server i diže novi bez novog prozora. |
 | `k3d/applog.py` | Dnevnik servera, `data/logs/kosnica-3d_YYYY-MM-DD.log` (kopija modula iz vajb-osnova). |
 | `k3d/runlock.py` | Sprečava dva servera (kopija modula). |
 | `k3d/update.py` | `git pull --ff-only` + restart (kopija modula iz Nadzora, ume da nađe git i u `%LOCALAPPDATA%\Programs\Git`). |
@@ -100,7 +100,7 @@ Za svaki režim app prikazuje:
 - Ćelija HSW 20 mm i umetak 19,7 su iz HSW rama (repo vajb-osnova, `moduli/referenca/hsw_ram/`).
 - three.js je r128. Novije verzije menjaju API (npr. `Geometry` ne postoji), pa se ne menja bez razloga.
 - **Nije provereno u Creality Print-u:** 3MF koji pravi `mf3.postavi_objekte` i K2 osnova (sloj 0,20) za ramove. Prvi izvoz otvoriti u slajseru i pogledati podešavanja.
-- Edge `--app` prozor koristi svoj profil u `data/edge`.
+- Sopstveni prozor drži localStorage u `data/webview` (tema i dnevnik strane iz Edge profila `data/edge` ne prelaze). Edge `--app` (rezerva) koristi `data/edge`.
 
 ## Odstupanja od RULES.md (stanje 26.11.2026, za sređivanje)
 | Šifra | Kako je sada |
@@ -108,7 +108,6 @@ Za svaki režim app prikazuje:
 | UI12 | Podešavanja imaju samo „Opšte“ (Tema, Štampač, Verzija) i „Dnevnik“. Nedostaju O programu i Deinstaliraj; redosled nije po pravilu; dnevnik nije u posebnom prozoru. |
 | L1 | Dnevnik strane je u `localStorage`, ne u `data/logs/` (server ima pravi dnevnik u `data/logs/`). |
 | F9 | Server ne proverava `Host`/`Origin` (`moduli/localguard.py`). |
-| P3 | Nije isključen Edge pomoćnik za pisanje (`writingsuggestions`) ni mini meni nad označenim tekstom (`winsetup.edge_prefs`). |
 | P1 | Prečica se pravi u `.vbs`, ne kroz `winsetup.refresh`; app u Task Manager-u je „Python“. |
 | P9 | Nema Deinstaliraj. |
 | V5 | Nema automatskog ažuriranja; ide preko dugmeta Proveri/Ažuriraj (V3). |

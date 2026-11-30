@@ -220,6 +220,8 @@ def make_server(shutdown):
                 self._json({"ok": True})
                 threading.Thread(target=shutdown, args=(bool(body.get("keep_window")),), daemon=True).start()
                 return
+            if self.path == "/api/show":          # a second start brings the own window forward (appwindow)
+                return self._json({"ok": bool(SHOW["fn"] and SHOW["fn"]())})
             if self.path == "/api/update":
                 if not git_ready():
                     return self._json({"ok": False, "error": "Ažuriranje nije podešeno na ovom računaru."})
@@ -242,13 +244,26 @@ def make_server(shutdown):
     return ThreadingHTTPServer(("127.0.0.1", PORT), H)
 
 
+SHOW = {"fn": None}     # appwindow.show when the app has its own window
+
+
+def show_running():
+    try:
+        req = urllib.request.Request(URL + "api/show", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return bool(json.loads(r.read() or b"{}").get("ok"))
+    except Exception:
+        return False
+
+
 def main():
     restart = "--restart" in sys.argv
     if restart:
         log.info("restart requested")
         stop_running()
     elif health():
-        open_window()
+        if not show_running():
+            open_window()
         return
     from k3d.runlock import RunLock
     lock = RunLock(DATA / "RUN.lock", max_age_h=24 * 365)
@@ -264,10 +279,16 @@ def main():
     tray = {"icon": None}
     done = threading.Event()
 
+    from k3d import appwindow
+    own = os.name == "nt" and "--edge" not in sys.argv and appwindow.available()
+    log.info("window: %s", "own (WebView2)" if own else "Edge --app")
+
     def shutdown(keep_window=False):
         log.info("shutdown requested (keep_window=%s)", keep_window)
         time.sleep(0.5)
-        if not keep_window:
+        if own:
+            appwindow.destroy()          # restart: the new version opens its own window
+        elif not keep_window:
             close_window()
         done.set()
         if tray["icon"]:
@@ -276,16 +297,32 @@ def main():
     srv = make_server(shutdown)
     threading.Thread(target=srv.serve_forever, name="web", daemon=True).start()
     log.info("server %s", URL)
-    if not restart:
+    if not restart and not own:
         open_window()
     try:
         import pystray
         from PIL import Image
         icon = pystray.Icon("kosnica-3d", Image.open(APP_DIR / "kosnica.ico"), TITLE, pystray.Menu(
-            pystray.MenuItem("Otvori", lambda: open_window(), default=True),
+            pystray.MenuItem("Otvori", lambda: appwindow.show() if own else open_window(), default=True),
             pystray.MenuItem("Ugasi", lambda: shutdown())))
         tray["icon"] = icon
-        icon.run()
+        if own:
+            SHOW["fn"] = appwindow.show
+
+            def closing():                 # P4: X quits (nothing to save: project state is not kept)
+                if not done.is_set():
+                    threading.Thread(target=shutdown, name="shutdown", daemon=True).start()
+                return True
+            icon.run_detached()
+            try:
+                appwindow.run(URL, TITLE, APP_DIR / "kosnica.ico", DATA / "webview", closing=closing)
+            except Exception:
+                log.exception("own window failed, Edge --app")
+                own = False
+                SHOW["fn"] = None
+                open_window()
+        else:
+            icon.run()
     except ImportError:
         log.warning("pystray not installed, no tray icon")
     done.wait()
