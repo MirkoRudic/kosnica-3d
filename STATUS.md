@@ -1,9 +1,10 @@
 # Košnica 3D — stanje (26.11.2026)
 
-Verzija **0.11.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-3d`, port 8801, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **0.11.2**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-3d`, port 8801, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md` i `RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 01.12 (0.11.2): ponovo pip (pywebview nije bio instaliran, app radila u Edge rezervi).
 - 01.12 (0.11.1): ikonica app u traci zadataka i na prozoru (appwindow 1.3), favicon strane (umesto globusa).
 
 - 30.11 (0.11.0): sopstveni prozor (WebView2, P3) umesto Edge --app; X gasi app (P4). pywebview se instalira pri ažuriranju (requirements).

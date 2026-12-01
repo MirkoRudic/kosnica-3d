@@ -1,3 +1,4 @@
+# pip pokreće update.py kad se ovaj fajl promeni (01.12: pywebview nije bio instaliran u radionici)
 pystray==0.19.5
 pillow
 numpy
