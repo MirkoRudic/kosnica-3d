@@ -19,11 +19,13 @@ from pathlib import Path
 import numpy as np
 from manifold3d import CrossSection, FillRule, Manifold
 
-VERSION = "1.0"
+VERSION = "1.1"
 STAMPACI = {"k1": 300.0, "k2": 350.0}
 OSNOVA = {"k1": "ram_k1.3mf", "k2": "ram_k2.3mf"}
 MIN_RELJEF = 1.0                # D23: izdignuto najmanje 1,0 mm (5 slojeva po 0,2)
+MIN_OSNOVA = 0.6                # osnova najmanje 3 sloja (D3)
 ZAZOR_MAGNETA = 0.2             # džep = magnet + 0,2 (isto što strana prikazuje)
+MIN_DNO = 0.6                   # iznad džepa magneta ostaje najmanje 3 sloja (D3, D10); ista pravila u strani
 IVICA = 5.0
 PODESAVANJA = dict(layer_height="0.2", wall_loops="3", sparse_infill_density="20%",
                    enable_support="0", ironing_type="top")   # D23: ironing gornje površine
@@ -35,12 +37,42 @@ def _naziv(s):
     return n or "logo"
 
 
+def _mm(x):
+    return f"{x:.1f}".replace(".", ",")
+
+
+def debljine(t):
+    """Stvarne debljine nivoa: osnova ≥ MIN_OSNOVA, ostali ≥ MIN_RELJEF (strana: bandT, isto pravilo)."""
+    return [round(max(float(x or 0), MIN_RELJEF if i else MIN_OSNOVA), 3) for i, x in enumerate(t)]
+
+
+def osnova_min(magnet):
+    """Najtanja osnova za džep magneta: debljina + zazor + dno (strana: logoOsnovaMin, isto pravilo)."""
+    if not magnet or float(magnet.get("d") or 0) <= 0 or float(magnet.get("h") or 0) <= 0:
+        return MIN_OSNOVA
+    return round(max(MIN_OSNOVA, float(magnet["h"]) + ZAZOR_MAGNETA + MIN_DNO), 3)
+
+
+def provera_magneta(osnova, magnet):
+    """Poruka kad džep magneta ne ostavlja dno (izvoz se tada ne radi, D8), inače None."""
+    treba = osnova_min(magnet)
+    if osnova + 1e-6 >= treba:
+        return None
+    return (f"Džep za magnet ({_mm(float(magnet['h']) + ZAZOR_MAGNETA)} mm) ne ostavlja dno: osnova je "
+            f"{_mm(osnova)} mm, a treba najmanje {_mm(treba)} mm (dno {_mm(MIN_DNO)} mm iznad magneta). "
+            f"Podigni osnovu na {_mm(treba)} mm ili uzmi tanji magnet.")
+
+
 def telo(slojevi, magnet=None):
     """Manifold iz nivoa (odozdo): osnova debljine t[0], svaki sledeći nivo ≥ MIN_RELJEF."""
     delovi, z = [], 0.0
+    tt = debljine([s.get("t") for s in slojevi])
+    if magnet and tt:
+        msg = provera_magneta(tt[0], magnet)
+        if msg:
+            raise ValueError(msg)
     for i, s in enumerate(slojevi):
-        t = float(s.get("t") or 0)
-        t = max(t, MIN_RELJEF) if i else max(t, 0.6)
+        t = tt[i]
         petlje = [np.asarray(k, dtype=float) for k in s.get("konture") or [] if len(k) >= 3]
         if not petlje:
             continue

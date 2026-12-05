@@ -1051,8 +1051,16 @@ function quantizeLogo() {
   LOGO.bbox = { x0, y0, x1: x1 + 1, y1: y1 + 1 };
   log("INFO", `logo: ${LOGO.name}, ${S.logo.order.length} boja, pozadina ${transparentBg ? "providna" : "obojena"}`);
 }
+// Ista pravila kao izvoz (k3d/logo.py: debljine, osnova_min, provera_magneta) — pregled = fajl (D23)
 const RELJEF_MIN = 1; // D23: nivo iznad osnove najmanje 1,0 mm
-const bandT = (i) => i === 0 ? S.logo.base : Math.max(RELJEF_MIN, S.logo.t[i] ?? RELJEF_MIN);
+const OSNOVA_MIN = .6, ZAZOR_MAG = .2, DNO_MIN = .6; // osnova i dno iznad džepa magneta najmanje 3 sloja (D3, D10)
+const bandT = (i) => Math.round(1000 * (i === 0 ? Math.max(OSNOVA_MIN, S.logo.base) : Math.max(RELJEF_MIN, S.logo.t[i] ?? RELJEF_MIN))) / 1000;
+const logoOsnovaMin = () => S.logo.extra === "magnet" ? Math.max(OSNOVA_MIN, S.logo.magd + ZAZOR_MAG + DNO_MIN) : OSNOVA_MIN;
+function logoMagnetGreska() {
+  const treba = logoOsnovaMin(), b = bandT(0); if (b + 1e-6 >= treba) return null;
+  const mm = (x) => fmtNum(x, 1);
+  return `Džep za magnet (${mm(S.logo.magd + ZAZOR_MAG)} mm) ne ostavlja dno: osnova je ${mm(b)} mm, a treba najmanje ${mm(treba)} mm (dno ${mm(DNO_MIN)} mm iznad magneta). Podigni osnovu na ${mm(treba)} mm ili uzmi tanji magnet.`;
+}
 function buildLogo(reframe = true) {
   clearRoot();
   if (!LOGO.work) setLogoSource(sampleLogo(), "primer");
@@ -1677,6 +1685,7 @@ async function logoExport() {
   const btn = $("#export"); if (btn) { btn.disabled = true; btn.lastChild.textContent = "Izvozim…"; }
   try {
     const lg = S.logo, naziv = (LOGO.name || "logo").replace(/\.[^.]+$/, "");
+    const mg = logoMagnetGreska(); if (mg) { log("WARN", `logo: izvoz odbijen: ${mg}`); return vd.message(mg); }
     const r = await postJSON("/api/logo/izvoz", { stampac: S.printer, naziv: `logo_${naziv}`,
       slojevi: LOGO.bands.map((b) => ({ t: b.t, konture: b.konture })), magnet: lg.extra === "magnet" ? { d: lg.mag, h: lg.magd } : null });
     if (!r.fajl) return vd.message(r.error || "Izvoz nije uspeo.");
@@ -1712,7 +1721,7 @@ function stats() {
     const [lw, lh, lz] = LOGO.size, fits = lw + 10 <= bed && lh + 10 <= bed, nb = LOGO.bands.length, lg = S.logo;
     h = chip("Mera", `${fmtNum(lw)} × ${fmtNum(lh)} × ${fmtNum(lz, 1)} mm`) + chip("Nivoi", fmtNum(nb)) +
       chip("Filament", `~${fmtNum(LOGO.grams, 1)} g`) + chip("Štampa", `~${fmtDur(Math.max(10, LOGO.grams / 8 * 60))}`) +
-      (lg.extra === "magnet" && lg.base < lg.magd + .6 ? chip("Osnova", "tanja od magneta", true) : chip("Ploča", fits ? PRINTERS[S.printer].name : "ne staje", !fits));
+      (logoMagnetGreska() ? chip("Osnova", `tanja od magneta, min ${fmtNum(logoOsnovaMin(), 1)} mm`, true) : chip("Ploča", fits ? PRINTERS[S.printer].name : "ne staje", !fits));
   } else if (S.mode === "box") {
     const b = S.box, g = boxGrams(), fits = b.w + 10 <= bed && b.d + 10 <= bed && b.h <= bed;
     const iw = b.w - 2 * b.wall, id = b.d - 2 * b.wall, ih = b.h - b.floor;
@@ -1937,7 +1946,7 @@ $("#side").addEventListener("input", (e) => {
   }
   if (t.classList.contains("lt")) {
     const i = +t.dataset.i, v = parseFloat(t.value); if (!(v > 0)) return;
-    if (i === 0) S.logo.base = v; else S.logo.t[i] = Math.max(RELJEF_MIN, v);
+    if (i === 0) S.logo.base = Math.max(OSNOVA_MIN, v); else S.logo.t[i] = Math.max(RELJEF_MIN, v);
     clearTimeout(window._ornT); window._ornT = setTimeout(() => rebuild(false), 250); return;
   }
   if (t.dataset.r) {
@@ -1963,6 +1972,8 @@ $("#printer").addEventListener("click", (e) => {
   rebuild(false); log("INFO", `štampač: ${PRINTERS[S.printer].name}`);
 });
 
+// posle upisa polje nivoa pokazuje stvarnu debljinu (ista kao u izvozu, npr. 0,2 → 0,6)
+$("#side").addEventListener("change", (e) => { const t = e.target; if (t.classList && t.classList.contains("lt")) t.value = bandT(+t.dataset.i); });
 $("#side").addEventListener("toggle", (e) => { if (!e.target.classList || !e.target.classList.contains("adv")) return; if (e.target.id === "patbox") S.pat.open = e.target.open; else S.adv = e.target.open; }, true);
 $("#logoFile").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;

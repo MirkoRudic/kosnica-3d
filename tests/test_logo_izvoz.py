@@ -104,3 +104,32 @@ def test_sledeca_verzija_ne_prepisuje(tmp_path):
     a = logo.izvezi(_telo("k2", magnet=False), tmp_path)["fajl"]
     b = logo.izvezi(_telo("k2", magnet=False), tmp_path)["fajl"]
     assert a != b and a.endswith("_v1.3mf") and b.endswith("_v2.3mf"), (a, b)
+
+
+@pytest.mark.parametrize("osnova,magnet", [(3, (20, 5)), (0.2, (10, 2)), (2.6, (10, 2))])
+def test_dzep_magneta_bez_dna_nema_fajla(tmp_path, osnova, magnet):
+    """QA 05.12 S1: džep magneta (debljina + 0,2) mora da ostavi dno ≥ 0,6 mm (D3: 3 sloja, D8: greška se ne krije).
+    Inače izvoz ne pravi fajl i kaže zašto i koliku osnovu treba."""
+    from k3d import logo
+    b = {"stampac": "k1", "naziv": "magnet", "magnet": {"d": magnet[0], "h": magnet[1]},
+         "slojevi": [{"t": osnova, "konture": [[[-20, -20], [20, -20], [20, 20], [-20, 20]]]}]}
+    with pytest.raises(ValueError) as e:
+        logo.izvezi(b, tmp_path)
+    msg = str(e.value)
+    potrebno = logo.osnova_min({"d": magnet[0], "h": magnet[1]})
+    assert "magnet" in msg.lower() and f"{potrebno:.1f}".replace(".", ",") in msg, msg
+    assert not list(tmp_path.glob("*.3mf"))
+
+
+def test_dzep_magneta_sa_dnom_prolazi(tmp_path):
+    from k3d import logo
+    assert logo.osnova_min({"d": 10, "h": 2}) == pytest.approx(2.8)
+    b = {"stampac": "k1", "naziv": "magnet", "magnet": {"d": 10, "h": 2},
+         "slojevi": [{"t": 2.8, "konture": [[[-20, -20], [20, -20], [20, 20], [-20, 20]]]}]}
+    assert logo.izvezi(b, tmp_path)["fajl"].endswith("_v1.3mf")
+
+
+def test_osnova_najmanje_06(tmp_path):
+    """Osnova tanja od 0,6 se diže na 0,6 — isto pravilo kao u strani (bandT)."""
+    from k3d import logo
+    assert logo.debljine([0.2, 0.4, 1.4]) == [0.6, 1.0, 1.4]

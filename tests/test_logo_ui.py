@@ -7,6 +7,7 @@ import importlib.machinery
 import importlib.util
 import os
 import re
+import sys
 import threading
 import zipfile
 from pathlib import Path
@@ -57,3 +58,69 @@ def test_logo_jednobojno_u_strani(server, stampac):
     z = zipfile.ZipFile(f)
     cg = z.read("Metadata/custom_gcode_per_layer.xml").decode()
     assert not re.search(r'gcode="[^"]+"', cg) and "M600" not in cg, cg
+
+
+def _otvori(pw, url):
+    b = pw.chromium.launch()
+    page = b.new_page(viewport={"width": 1280, "height": 800})
+    greske = []
+    page.on("pageerror", lambda e: greske.append(str(e)))
+    page.on("dialog", lambda d: d.dismiss())
+    page.goto(url)
+    page.click('.tabs button[data-mode="logo"]')
+    page.wait_for_timeout(400)
+    return b, page, greske
+
+
+def _upisi(page, i, v):
+    f = page.locator(f'input.lt[data-i="{i}"]')
+    f.fill(str(v))
+    f.dispatch_event("change")
+    page.wait_for_timeout(500)
+
+
+@pytest.mark.parametrize("extra,osnova,nivo,ocekivano", [
+    ("bez", 0.2, 0.4, 1.6), ("magnet", 3, 1.4, 4.4), ("magnet", 2.8, 1, 3.8), ("bez", 1.2, 2, 3.2)])
+def test_mera_pregleda_jednaka_3mf(server, extra, osnova, nivo, ocekivano):
+    """QA 05.12 S1: strana (polja, čip Mera) pokazuje isti logo kao izvezeni 3MF (D23 minimumi i u pregledu)."""
+    url, izvoz = server
+    with sync_api.sync_playwright() as pw:
+        b, page, greske = _otvori(pw, url)
+        page.click(f'[data-k="lextra"] button[data-v="{extra}"]')
+        page.wait_for_timeout(300)
+        _upisi(page, 0, osnova)
+        _upisi(page, 1, nivo)
+        polja = [float(page.locator(f'input.lt[data-i="{i}"]').input_value()) for i in (0, 1)]
+        assert polja == [max(osnova, 0.6), max(nivo, 1.0)], polja
+        z = page.evaluate("LOGO.size[2]")
+        assert abs(z - ocekivano) < 0.01, z
+        assert f"{ocekivano:.1f}".replace(".", ",") in page.inner_text("#stats")
+        pre = set((izvoz / "logo").glob("*.3mf")) if (izvoz / "logo").exists() else set()
+        page.click("#export")
+        page.wait_for_selector("text=Izvezeno:", timeout=30000)
+        assert not greske, greske
+        b.close()
+    f = (set((izvoz / "logo").glob("*.3mf")) - pre).pop()
+    sys.path.insert(0, str(APP))
+    from k3d.model3d import mf3
+    hi = mf3.open(f).objects[0].verts.max(0)[2]
+    assert abs(hi - z) < 0.01, (hi, z)
+
+
+def test_magnet_deblji_od_osnove_nema_izvoza(server):
+    """QA 05.12 S1: džep magneta bez dna → nema fajla; strana kaže zašto i koliku osnovu treba."""
+    url, izvoz = server
+    with sync_api.sync_playwright() as pw:
+        b, page, greske = _otvori(pw, url)
+        page.click('[data-k="lextra"] button[data-v="magnet"]')
+        _upisi(page, 0, 0.2)
+        pre = set((izvoz / "logo").glob("*.3mf")) if (izvoz / "logo").exists() else set()
+        page.click("#export")
+        page.wait_for_selector("text=2,8 mm", timeout=10000)
+        tekst = page.inner_text("body")
+        assert "Izvezeno:" not in tekst and "magnet" in tekst.lower()
+        assert not greske, greske
+        b.close()
+    posle = set((izvoz / "logo").glob("*.3mf")) if (izvoz / "logo").exists() else set()
+    assert posle == pre
+
