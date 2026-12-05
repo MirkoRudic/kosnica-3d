@@ -33,8 +33,8 @@ Pravljenje modela za 3D štampu u radionici Ožiljak bez CAD programa: biram vrs
 ## 5. Logo
 - Logo se štampa **jednom bojom** na oba štampača (Mirkova odluka 05.12.2026, RULES_3D D15/D23): nema pauze, promene filamenta ni CFS-a; čita se po reljefu.
 - Uvezem sliku (PNG, JPG, WEBP, SVG) → app prepozna 1–5 oblasti po bojama slike i ukloni pozadinu.
-- Svaka oblast je svoj nivo reljefa (debljina i redosled podesivi); prvi nivo je osnova, svaki sledeći najmanje 1,0 mm (D23).
-- Dodatak: magnet (Ø i debljina, upozorenje kad je osnova pretanka; džep Ø+0,2 se useče u izvozu), privezak, igla.
+- Svaka oblast je svoj nivo reljefa (debljina i redosled podesivi); prvi nivo je osnova (najmanje 0,6 mm), svaki sledeći najmanje 1,0 mm (D23). Kad upišem manje, polje pokaže stvarnu debljinu, a mera u traci je ista kao u izvezenom fajlu.
+- Dodatak: magnet (Ø i debljina; džep Ø+0,2 × debljina+0,2 se useče u izvozu), privezak, igla. Kad iznad džepa ne ostaje dno od 0,6 mm (osnova < debljina magneta + 0,8) → crveni čip „Osnova tanja od magneta, min X mm“, a Izvezi sve ne pravi fajl nego kaže koliku osnovu treba (ili tanji magnet).
 - Kad kliknem Izvezi sve (ili preuzimanje dela) → u `data/izvoz/logo/` dobijem jedan 3MF `<naziv>_vN` (ime fajla = ime objekta) na Mirkovoj osnovi za izabrani štampač: jedan filament, bez pauze, sloj 0,2, ironing gornje površine; rezultat provere u poruci, „Otvori folder“.
 - Napomena o dozvoli vlasnika za tuđi znak.
 

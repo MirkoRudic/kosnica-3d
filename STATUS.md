@@ -1,9 +1,10 @@
 # Košnica 3D — stanje (05.12.2026)
 
-Verzija **0.12.0**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-3d`, port 8801, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **0.12.1**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-3d`, port 8801, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md` i `RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 05.12 (0.12.1), QA 05.12 krug 2: **S1** Logo — strana i izvoz računaju debljine istim pravilom (osnova ≥ 0,6, nivo ≥ 1,0; mera u traci = 3MF); džep magneta bez dna ≥ 0,6 → izvoz odbija i kaže koliku osnovu treba. **K4/B1** — ime loga kroz `esc()`, SVG svog oblika bez skripti i `on*`.
 - 05.12 (0.12.0), QA 05.12: **Logo jednobojno** (Mirkova odluka, PR1 = D2; D15/D23) — uklonjen plan boja (pauza K1 / CFS K2); oblasti slike su nivoi reljefa ≥ 1,0 mm; nov izvoz 3MF za K1 i K2 (`k3d/logo.py`, `/api/logo/izvoz`): jedan objekat `<naziv>_vN`, jedan filament, bez pauze, džep za magnet, `provera_3mf`. mf3 1.2. Prvi testovi u `tests/` (3MF i Playwright). AGENTS/SPEC: K2 bez CFS-a. Ostali nalazi pregleda 05.12 nisu dirani (ispod).
 - 05.12: pregled stanja (QA R20) — izveštaj na vrhu `QUALITY_REPORT.md`, pokrivenost u `QUALITY_COVERAGE.md`.
 - 01.12 (0.11.3): update — ponovni pull kad ga prekine istovremena provera.
@@ -24,7 +25,7 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 
 ## Otvoreno (redom)
 ### Iz pregleda stanja 05.12.2026 (potvrđeno; PR1/D2 rešen u 0.12.0)
-1. **P1 – B1 + K4:** sadržaj fajla ide u stranu kao HTML — SVG `<image onerror>` za svoj oblik (`index.html` `importNode`) i ime fajla loga (`${LOGO.name}` bez `esc`) izvršavaju JavaScript.
+1. ~~P1 – B1 + K4~~ rešeno u 0.12.1.
 2. **P1 – L1 + K6:** dva izvoza Ramova u istoj sekundi → oba padnu, 3MF pokvaren; nema zaključavanja izvoza (server i dugme).
 3. **P1 – PR3:** Ramovi: ime 3MF ≠ ime objekta, bez `_vN`, bez kopije u `Desktop\3D` (D13; Nadzor ne nalazi projekat). Logo od 0.12.0 ima ime = objekat i `_vN`, kopije u `Desktop\3D` nema ni tu.
 4. **P1 – K3 = PR2 = D1:** nema napomene o dozvoli vlasnika za tuđi znak (SPEC 5, D17).
@@ -33,7 +34,8 @@ Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pr
 7. **P1 – PR5 = L4:** nacrt ne uspe → izvoz javlja uspeh, dnevnik ćuti.
 8. **P1 – D5:** Mirko odobrio nosač kapice v9 (01.12), app i dokumenti i dalje v8.
 9. **P1 – Logo (nađeno pri popravci 05.12):** primer logoa na 60 mm ima poteze tanje od dizne — `provera_3mf` 1.3 javlja GREŠKU, a ugrađena 1.0 ne (isto kao tačka 2 ispod); D23 podebljanje tankih poteza nije urađeno. Prorez za iglu se u izvozu ne seče.
-10. **P2:** K2 = D4 izveštaj provere ne ide u folder izvoza; PR6 ugrađeni base.css/dialog.js/version.js zastareli (provera.py to ne vidi); PR8 logo i ime u zaglavlju (UI18); L2/L3 update (ime fajla, greške bez odgovora); L5 drugi klik na prečicu tokom proračuna; B2 tuđ Host (localguard); K5 Podešavanja na 390 px; K7 naziv sa navodnikom; K8 „polazno“ se ne vidi; K9 prelom imena štampača na 1024 px; D3, D6–D8; PR7, PR9–PR21 (detalji u `QUALITY_REPORT.md`).
+10. **P2 (provera 05.12, Logo):** sirove engleske poruke API-ja za loš ulaz; F9/B2 važi i za `/api/logo/izvoz`; K1 i K2 izvozi istog loga dele brojač `_vN`; profil „K1 Max 0.12 Ramovi“ sa slojem 0,2 (detalji `qa-out/kosnica-3d/provera-popravki.md`).
+11. **P2:** K2 = D4 izveštaj provere ne ide u folder izvoza; PR6 ugrađeni base.css/dialog.js/version.js zastareli (provera.py to ne vidi); PR8 logo i ime u zaglavlju (UI18); L2/L3 update (ime fajla, greške bez odgovora); L5 drugi klik na prečicu tokom proračuna; B2 tuđ Host (localguard); K5 Podešavanja na 390 px; K7 naziv sa navodnikom; K8 „polazno“ se ne vidi; K9 prelom imena štampača na 1024 px; D3, D6–D8; PR7, PR9–PR21 (detalji u `QUALITY_REPORT.md`).
 
 ### Iz pregleda stanja 01.12.2026 (dokazano; Ramovi su jedini režim sa izvozom)
 1. **P0 – pauza u svakom K1 3MF-u:** osnova `k3d/osnova/ram_k1.3mf` nosi `PAUSE` na z = 3,08 mm (`Metadata/custom_gcode_per_layer.xml`); izvezeni crni i beli 3MF je zadržavaju → štampa stane usred prednjeg/zadnjeg dela i pločice. Lek: `mf3.bez_pauze` (mf3 1.2). **Do popravke: pre štampe obrisati pauzu u Creality Print-u.**

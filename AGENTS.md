@@ -76,8 +76,10 @@ Ceo izbor je u objektu `S` u `index.html`: `S.mode` je `hsw`, `orn`, `box`, `log
    - Zazor (`gap`, početno 0,3) i zub klik spoja (`snap`, početno 1).
    - Presek klik spoja se crta posebno (`drawPresek`).
 4. **Logo** (slika → oblasti → **jednobojni reljef**, D15/D23; Mirkova odluka 05.12.2026).
-   - Uvezena slika se svede na 1–5 oblasti po boji (k-means); svaka oblast je nivo visine (`LOGO.bands`, nivo i = sve oblasti ranga ≥ i, pa leži na nivou ispod). Prvi nivo je osnova, ostali najmanje 1,0 mm (`RELJEF_MIN`). Prikaz u boji filamenta.
+   - Uvezena slika se svede na 1–5 oblasti po boji (k-means); svaka oblast je nivo visine (`LOGO.bands`, nivo i = sve oblasti ranga ≥ i, pa leži na nivou ispod). Prvi nivo je osnova (≥ 0,6, `OSNOVA_MIN`), ostali najmanje 1,0 mm (`RELJEF_MIN`). Prikaz u boji filamenta.
+   - **Pregled = izvoz:** ista pravila u strani (`bandT`, `logoOsnovaMin`, `logoMagnetGreska`) i u `k3d/logo.py` (`debljine`, `osnova_min`, `provera_magneta`) — menjati oba zajedno; test `test_mera_pregleda_jednaka_3mf` poredi meru strane i 3MF. Džep magneta mora da ostavi dno ≥ 0,6 (D3/D10), inače izvoz odbija (D8, ne diže osnovu tiho).
    - Nema plana boja, pauze ni CFS-a — ne vraćati (oba štampača jednobojno).
+   - Tuđi sadržaj u stranu: ime fajla samo kroz `esc()`; SVG svog oblika se ne uvozi `importNode` nego se prepisuje samo geometrija u nov element (`importSvg`).
    - Dodaci (`EXTRAS`): magnet (Ø i dubina; džep se useče u izvozu), privezak, igla (prorez za iglu se u izvozu još ne seče).
    - Izvoz: strana šalje konture svakog nivoa u mm (`POST /api/logo/izvoz`), `k3d/logo.py` pravi jedan 3MF `<naziv>_vN` u `data/izvoz/logo/`.
 

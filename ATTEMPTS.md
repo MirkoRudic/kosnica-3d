@@ -19,3 +19,5 @@ Izvor: čet „Ramovi za Radionicu“ (25–26.11.2026), `vajb-osnova/moduli/ref
 ## Logo
 - do 0.11.3 — svaka boja slike svoj visinski pojas, plan promene filamenta (K1 pauza, K2 CFS) → **odbačeno** 05.12.2026 (Mirkova odluka; RULES_3D D15 od 04.12: oba štampača jednobojno, K2 bez CFS-a). Ne vraćati plan boja ni pauzu.
 - 05.12 / 0.12.0 — jednobojni reljef: oblasti slike = nivoi (≥ 1,0 mm, D23), izvoz 3MF iz kontura koje šalje strana (`k3d/logo.py`) → **radi** na test telu (`tests/`, provera_3mf 1.3 bez GREŠKE, bez pauze); **delimično** na primeru 60 mm: provera 1.3 javlja poteze tanje od dizne (podebljanje po D23 nije urađeno). Nije odštampano ni otvoreno u Creality Print-u.
+- 05.12 / 0.12.0 — strana prikazuje unete debljine, server ih tiho diže; džep magneta se seče i kroz ceo logo → **ne radi** (nezavisna provera S1: strana 1,2 mm, fajl 1,6 mm, „Izvezeno“ sa rupom kroz lice).
+- 05.12 / 0.12.1 — ista pravila u strani i serveru (osnova ≥ 0,6, nivo ≥ 1,0, polje pokaže stvarnu vrednost); dno iznad džepa ≥ 0,6, inače izvoz odbija sa porukom (ne diže osnovu sam, D8) → **radi** u testovima (mere strane = 3MF za 4 kombinacije; magnet deblji od osnove → nema fajla).
