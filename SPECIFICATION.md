@@ -4,12 +4,12 @@
 Oblik: **kad uradim X → desi se Y**. Tehnika u `AGENTS.md`, gde smo stali u `STATUS.md`, pravila za modele `vajb-osnova/RULES_3D_PRINTING.md`.
 
 ## Svrha
-Pravljenje modela za 3D štampu u radionici Ožiljak bez CAD programa: biram vrstu projekta, menjam mere klizačima, vidim model uživo, dobijem fajl za Creality Print sa podešavanjima. Štampači K1 Max (300 mm) i K2 Plus (350 mm, CFS).
+Pravljenje modela za 3D štampu u radionici Ožiljak bez CAD programa: biram vrstu projekta, menjam mere klizačima, vidim model uživo, dobijem fajl za Creality Print sa podešavanjima. Štampači K1 Max (300 mm) i K2 Plus (350 mm); oba štampaju jednom bojom, bez CFS-a (RULES_3D D15).
 
 ## 1. Opšte
 - Prečica „Košnica 3D“ → app u sopstvenom prozoru, ikonica pored sata (Otvori/Ugasi).
 - X na prozoru → app se ugasi (kao Ugasi). Prečica dok app radi → isti prozor dođe napred.
-- Zaglavlje: režimi **HSW**, **Ornament**, **Kutija**, **Logo**, **Ramovi**; izbor štampača (K1/K2) menja granice ploče i plan boja.
+- Zaglavlje: režimi **HSW**, **Ornament**, **Kutija**, **Logo**, **Ramovi**; izbor štampača (K1/K2) menja granice ploče i osnovu 3MF-a.
 - Svaki režim: 3D prikaz (okretanje mišem), spisak delova za štampu sa preuzimanjem po delu i „Izvezi sve“, preporuke štampe po delu i materijalu (PLA, PETG, ASA, Silk) označene „polazno“, težina i procena.
 - Podešavanja (zupčanik): tema, štampač, dnevnik, verzija i ažuriranje.
 
@@ -31,10 +31,11 @@ Pravljenje modela za 3D štampu u radionici Ožiljak bez CAD programa: biram vrs
 - Donja traka: spoljne i unutrašnje mere, zapremina, filament, vreme, da li staje na ploču.
 
 ## 5. Logo
-- Uvezem sliku (PNG, JPG, WEBP, SVG) → app prepozna 1–5 boja i ukloni pozadinu.
-- Svaka boja svoj visinski pojas (debljina i redosled podesivi); prva boja je osnova.
-- Dodatak: magnet (Ø i debljina, upozorenje kad je osnova pretanka), privezak, igla.
-- Plan boja: na kojoj visini K1 pauzira za ručnu promenu, odnosno K2 menja kroz CFS.
+- Logo se štampa **jednom bojom** na oba štampača (Mirkova odluka 05.12.2026, RULES_3D D15/D23): nema pauze, promene filamenta ni CFS-a; čita se po reljefu.
+- Uvezem sliku (PNG, JPG, WEBP, SVG) → app prepozna 1–5 oblasti po bojama slike i ukloni pozadinu.
+- Svaka oblast je svoj nivo reljefa (debljina i redosled podesivi); prvi nivo je osnova, svaki sledeći najmanje 1,0 mm (D23).
+- Dodatak: magnet (Ø i debljina, upozorenje kad je osnova pretanka; džep Ø+0,2 se useče u izvozu), privezak, igla.
+- Kad kliknem Izvezi sve (ili preuzimanje dela) → u `data/izvoz/logo/` dobijem jedan 3MF `<naziv>_vN` (ime fajla = ime objekta) na Mirkovoj osnovi za izabrani štampač: jedan filament, bez pauze, sloj 0,2, ironing gornje površine; rezultat provere u poruci, „Otvori folder“.
 - Napomena o dozvoli vlasnika za tuđi znak.
 
 ## 6. Ramovi (od 0.10.0)
@@ -46,5 +47,5 @@ Pravljenje modela za 3D štampu u radionici Ožiljak bez CAD programa: biram vrs
 - Ne čuva stanje projekta između pokretanja (otvoreno, UI16).
 
 ## Nije urađeno / nije provereno
-- **Izvoz 3MF za HSW, Ornament, Kutiju i Logo** — dugmad još samo javljaju „U mokapu izvoz nije aktivan“. Plan: 3MF sa podešavanjima kroz `moduli/model3d/mf3.py`, provera `provera_3mf.py`, ime objekta = ime dela (Nadzor ga tako nalazi).
+- **Izvoz 3MF za HSW, Ornament i Kutiju** — dugmad još samo javljaju „U mokapu izvoz nije aktivan“ (Ramovi i Logo imaju izvoz). Plan: 3MF sa podešavanjima kroz `moduli/model3d/mf3.py`, provera `provera_3mf.py`, ime objekta = ime dela (Nadzor ga tako nalazi).
 - Mere HSW (otvor 20, korak 23,6, debljina 8) i svi zazori su polazni — potvrđuju se probnim komadom.

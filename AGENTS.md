@@ -4,7 +4,7 @@ Važe pravila iz `RULES.md` u repou MirkoRudic/vajb-osnova (za modele i štampu 
 
 Lokalna app za pravljenje modela za 3D štampu u radionici Ožiljak. Korisnik bira vrstu projekta, menja mere
 klizačima i vidi model uživo. Kasnije model izvozi kao 3MF za Creality Print.
-Štampači: **K1 Max** (ploča 300 mm, bez CFS) i **K2 Plus** (350 mm, CFS). Slajser: Creality Print 7.x.
+Štampači: **K1 Max** (ploča 300 mm, bez CFS) i **K2 Plus** (350 mm, bez CFS). Oba štampaju **jednom bojom** (RULES_3D D15) — nema plana boja, M600 ni CFS-a (pauza u K1 osnovi Ramova je otvorena greška, STATUS „Otvoreno“). Slajser: Creality Print 7.x.
 
 Pre rada pročitaj:
 - `RULES.md` iz repoa MirkoRudic/vajb-osnova (pravila za aplikacije);
@@ -33,7 +33,9 @@ Primeri pravih 3MF fajlova iz Creality Print-a su u `moduli/model3d/primeri/`.
 | `k3d/update.py` | `git pull --ff-only` + restart (kopija modula iz Nadzora, ume da nađe git i u `%LOCALAPPDATA%\Programs\Git`). |
 | `k3d/version.py` | `APP_NAME`, `VERSION` (i u `static/index.html` konstanta `VERSION` — podići obe). |
 | `k3d/ramovi.py`, `k3d/ramovi_nacrt.py` | HSW ram iz komada: geometrija (manifold3d), sažetak, izvoz STL/3MF, nacrt. |
-| `k3d/model3d/`, `k3d/tehnicki_crtez.py` | Kopije modula iz vajb-osnova (mf3 1.1, provera_3mf, tehnicki_crtez 1.12). |
+| `k3d/logo.py` | Logo kao jednobojni reljef: telo iz kontura nivoa (manifold3d), džep za magnet, 3MF na osnovi iz `k3d/osnova/` (`mf3.bez_pauze`, jedan filament), `provera_3mf`. |
+| `k3d/model3d/`, `k3d/tehnicki_crtez.py` | Kopije modula iz vajb-osnova (mf3 1.2, provera_3mf 1.0, tehnicki_crtez 1.12). |
+| `tests/` | `python -m pytest tests -q`: Logo 3MF (K1/K2 bez pauze i CFS-a, `provera_3mf` iz `vajb-osnova/moduli` ako je repo pored app) i Playwright test strane Loga (port 9145). |
 | `k3d/osnova/` | Mirkovi 3MF iz Creality Print-a kao osnova izvoza: `ram_k1.3mf` (= ram2_v5, K1 Max 0.12 Ramovi), `ram_k2.3mf` (= Svi_ukrasi_v13, K2 Plus 0.20). |
 | `static/index.html` | **Cela app u jednom fajlu**: CSS, Tabler sprite, JS. Ovo je izvor; ručno se menja. |
 | `static/three.min.js` | three.js r128, lokalno, bez interneta. |
@@ -73,10 +75,11 @@ Ceo izbor je u objektu `S` u `index.html`: `S.mode` je `hsw`, `orn`, `box`, `log
    - Hvataljke (`GRIPS`): jezičak, dugme, udubljenje.
    - Zazor (`gap`, početno 0,3) i zub klik spoja (`snap`, početno 1).
    - Presek klik spoja se crta posebno (`drawPresek`).
-4. **Logo** (slika → boje → slojevi).
-   - Uvezena slika se svede na 2–N boja. Svaka boja dobija svoj visinski pojas, kao kod štampe sa promenom filamenta (K1 pauza, K2 CFS).
-   - Dodaci (`EXTRAS`): magnet (Ø i dubina), privezak, igla.
-   - Prikaz plana visina na kojima se menja filament.
+4. **Logo** (slika → oblasti → **jednobojni reljef**, D15/D23; Mirkova odluka 05.12.2026).
+   - Uvezena slika se svede na 1–5 oblasti po boji (k-means); svaka oblast je nivo visine (`LOGO.bands`, nivo i = sve oblasti ranga ≥ i, pa leži na nivou ispod). Prvi nivo je osnova, ostali najmanje 1,0 mm (`RELJEF_MIN`). Prikaz u boji filamenta.
+   - Nema plana boja, pauze ni CFS-a — ne vraćati (oba štampača jednobojno).
+   - Dodaci (`EXTRAS`): magnet (Ø i dubina; džep se useče u izvozu), privezak, igla (prorez za iglu se u izvozu još ne seče).
+   - Izvoz: strana šalje konture svakog nivoa u mm (`POST /api/logo/izvoz`), `k3d/logo.py` pravi jedan 3MF `<naziv>_vN` u `data/izvoz/logo/`.
 
 5. **Ramovi** (`S.ram`, od 0.10.0) — HSW ram za fotografiju.
    - Saće: prednji deo 5 + podloga 1,2 mm, zadnji 3,5 mm; ploča 1 mm (beli PLA) zarobljena između, čist pravougaonik kroz sredinu ćelija venca. Tiple sa klikom na svim čvorovima spoljnog oboda (ne kroz ploču — Mirkova odluka). Potporne kolone saća iza ploče na ~150 mm.
@@ -92,7 +95,7 @@ Za svaki režim app prikazuje:
 - težinu i procenu.
 
 ## Poznate zamke
-- **Izvoz radi samo u Ramovima.** U ostalim režimima dugmad za preuzimanje i „Izvezi sve“ samo pokazuju poruku „U mokapu izvoz nije aktivan“. Sledeći veliki korak:
+- **Izvoz radi u Ramovima i Logu.** U ostalim režimima dugmad za preuzimanje i „Izvezi sve“ samo pokazuju poruku „U mokapu izvoz nije aktivan“. Sledeći veliki korak:
   - 3MF sa podešavanjima štampe po `RULES_3D_PRINTING.md`, kroz `moduli/model3d/mf3.py`;
   - provera kroz `provera_3mf.py` pre slanja;
   - ime fajla i objekta = ime dela, jer Nadzor po tom imenu nalazi projekat dok štampa traje.
