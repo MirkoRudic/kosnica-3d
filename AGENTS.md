@@ -99,6 +99,7 @@ Za svaki režim app prikazuje:
   - 3MF sa podešavanjima štampe po `RULES_3D_PRINTING.md`, kroz `moduli/model3d/mf3.py`;
   - provera kroz `provera_3mf.py` pre slanja;
   - ime fajla i objekta = ime dela, jer Nadzor po tom imenu nalazi projekat dok štampa traje.
+- Kopija `k3d/model3d/provera_3mf.py` uvozi svoj folder kao `model3d` (`sys.path`), pa test koji posle nje učita `model3d` iz `vajb-osnova/moduli` dobije staru kopiju iz keša — pre uvoza izbaciti `model3d*` iz `sys.modules` (`tests/test_logo_izvoz.py: _provera`).
 - Mere i zazori u app su polazne (PRAVILA_3D D1/D2). Potvrđuju se tek probnim komadom i šublerom.
 - Ćelija HSW 20 mm i umetak 19,7 su iz HSW rama (repo vajb-osnova, `moduli/referenca/hsw_ram/`).
 - three.js je r128. Novije verzije menjaju API (npr. `Geometry` ne postoji), pa se ne menja bez razloga.
