@@ -1,4 +1,4 @@
-"""VAJB mf3 1.1 - read and change Creality Print / Orca style 3MF projects (RULES_3D_PRINTING.md D1, D2).
+"""VAJB mf3 1.2 - read and change Creality Print / Orca style 3MF projects (RULES_3D_PRINTING.md D1, D2).
 
     from model3d import mf3
     p = mf3.open("ram_v10.3mf")
@@ -9,6 +9,9 @@
     p.add_modifier(name, z0, z1, sparse_infill_density="100%")  # box over a height range
     p.replace_mesh(name, verts, tris)  # new geometry, same settings and place
     p.rename(old, new)
+    mf3.podesi(p, enable_support=0, nozzle_temperature=210)   # pise na pravi nivo (D12)
+    mf3.pauza(p, 4.04)                # pauza na visini, za ubacivanje umetka
+    mf3.bez_pauze(p)                  # brise zaostalu pauzu iz sablona
     p.postavi_objekte([(ime, verts, tris), ...])   # svi objekti zamenjeni novim (iste postavke projekta)
     p.save("ram_v11.3mf")             # writes a new file, the original is never changed
 
@@ -385,6 +388,84 @@ class Project:
                 z.writestr(n, b)
         tmp.replace(path)
         return path
+
+
+
+# --- D12: koji kljuc slajser cita sa kog nivoa -----------------------------
+# Creality/Orca cita podesavanje iz profila po imenu (print/filament/printer
+# settings_id), pa vrednost upisana u project_settings.config cesto nema dejstva.
+# Proces: vazi samo ako je i u Metadata/process_settings_N.config te ploce.
+# Filament i stampac: vazi samo kroz profil; stampacki kljuc na nivou projekta
+# uz to GASI override u profilu filamenta (retrakcija 1.2 -> 0.8, 27.11.2026).
+
+STAMPAC = {  # kljuc stampaca -> ekvivalent u filamentu
+    "retraction_length": "filament_retraction_length",
+    "retraction_speed": "filament_retraction_speed",
+    "deretraction_speed": "filament_deretraction_speed",
+    "retract_before_wipe": "filament_retract_before_wipe",
+    "retract_when_changing_layer": "filament_retract_when_changing_layer",
+    "retract_restart_extra": "filament_retract_restart_extra",
+    "wipe_distance": "filament_wipe_distance",
+    "z_hop": "filament_z_hop",
+    "z_hop_types": "filament_z_hop_types",
+}
+FILAMENT = {"nozzle_temperature", "nozzle_temperature_initial_layer", "hot_plate_temp",
+            "hot_plate_temp_initial_layer", "filament_type", "filament_settings_id",
+            "filament_flow_ratio", "filament_max_volumetric_speed", "filament_shrink"}
+
+
+def podesi(p, **kv):
+    """Upisuje svako podesavanje na nivo sa kog ga slajser stvarno cita (D12).
+
+    Proces -> projekat + svaka ploca (pravi process_settings_1.config ako ga nema).
+    Filament -> projekat, kao lista.
+    Stampac -> preusmerava na filament_* i vraca upozorenje.
+    Vraca listu upozorenja ([] = nista nije preusmereno).
+    """
+    upoz = []
+    if not p.plate_settings:
+        p.plate_settings[1] = {
+            "from": "project", "version": "26.11.13.14",
+            "inherits": str(_prvi(p.settings.get("inherits", ""))),
+            "name": str(_prvi(p.settings.get("print_settings_id", ""))),
+            "print_settings_id": str(_prvi(p.settings.get("print_settings_id", ""))),
+        }
+        upoz.append("napravljen process_settings_1.config (bez njega projekat nema dejstva)")
+    for k, v in kv.items():
+        if k in STAMPAC:
+            novi = STAMPAC[k]
+            upoz.append("%s se cita iz profila stampaca -> upisano kao %s" % (k, novi))
+            k = novi
+        if k in FILAMENT or k.startswith("filament_"):
+            p.settings[k] = [str(v)]
+        else:
+            p.set_project(**{k: v})
+            for ps in p.plate_settings.values():
+                ps[k] = str(v)
+    return upoz
+
+
+def _prvi(v):
+    return v[0] if isinstance(v, list) and v else v
+
+
+def pauza(p, z, gcode="PAUSE"):
+    """Postavi pauzu na zadatu visinu (top_z u mm). Zamenjuje sve ranije pauze (D12).
+    Pauza vazi za celu plocu - sve sto se stampa na njoj staje na toj visini."""
+    p.files["Metadata/custom_gcode_per_layer.xml"] = (
+        '<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n'
+        '<plate_info id="1"/>\n'
+        f'<layer top_z="{z}" type="1" extruder="1" color="" extra="" gcode="{gcode}"/>\n'
+        '<mode value="SingleExtruder"/>\n</plate>\n'
+        '</custom_gcodes_per_layer>').encode()
+
+
+def bez_pauze(p):
+    """Brise zaostalu pauzu iz sablona (D12)."""
+    p.files["Metadata/custom_gcode_per_layer.xml"] = (
+        '<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n'
+        '<plate_info id="1"/>\n<mode value="SingleExtruder"/>\n</plate>\n'
+        '</custom_gcodes_per_layer>').encode()
 
 
 def open(path):  # namerno isto ime kao ugrađeni open()

@@ -95,11 +95,6 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 #presek { display: none; position: absolute; right: 16px; bottom: 16px; width: 200px; padding: 8px; gap: 6px; flex-direction: column; z-index: 2;
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px; pointer-events: none; }
 #presek.on { display: flex; }
-#planbox { display: none; position: absolute; right: 16px; bottom: 16px; width: 220px; padding: 10px; gap: 8px; flex-direction: column; z-index: 2;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; pointer-events: none; font-size: 12px; }
-#planbox.on { display: flex; }
-#planbox .pr { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: center; }
-#planbox .pc2 { color: var(--muted); text-align: center; font-size: 11px; }
 .sw1 { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--border); display: inline-block; }
 .lrows { display: flex; flex-direction: column; gap: 6px; }
 .lrow { display: grid; grid-template-columns: 16px 1fr 58px 28px 28px; gap: 6px; align-items: center; font-size: 12px; }
@@ -235,7 +230,7 @@ svg.sh-i { width: 26px; height: 26px; }
   <input type="file" id="svgIn" accept=".svg,image/svg+xml" hidden>
   <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" hidden>
   <section id="stage">
-    <div id="views"><div id="plan"></div><div id="v3d"><div id="netbox"><div class="lbl">Mreža za štampu</div><canvas id="net" width="512" height="512"></canvas></div><div id="planbox"><div class="lbl">Plan boja</div><div class="plan"></div></div><div id="presek" class="ovbox"><div class="lbl">Presek spoja</div><svg></svg></div></div></div>
+    <div id="views"><div id="plan"></div><div id="v3d"><div id="netbox"><div class="lbl">Mreža za štampu</div><canvas id="net" width="512" height="512"></canvas></div><div id="presek" class="ovbox"><div class="lbl">Presek spoja</div><svg></svg></div></div></div>
     <div id="bar">
       <div id="stats"></div>
       <div id="sim">
@@ -993,7 +988,7 @@ function drawPresek() {
 }
 function boxGrams() { return BOX.acc.v * MATS[S.mat].dens / 1000 * .9; }
 
-// ---------- Logo: slika → boje → slojevi (jedna boja po visinskom pojasu, kao kod štampe sa promenom filamenta) ----------
+// ---------- Logo: slika → oblasti → jednobojni reljef (D15, D23: jedan filament, bez pauze i CFS; svaka oblast slike = nivo visine) ----------
 const LOGO = { work: null, name: "", w: 0, h: 0, clusters: [], labels: null, bbox: null, bands: [], grams: 0 };
 const EXTRAS = { bez: "Bez", magnet: "Magnet", privezak: "Privezak", igla: "Igla" };
 const COLOR_NAMES = [["bela", [245, 245, 245]], ["crna", [25, 25, 25]], ["siva", [128, 128, 128]], ["crvena", [200, 30, 40]], ["narandžasta", [240, 130, 30]],
@@ -1056,7 +1051,8 @@ function quantizeLogo() {
   LOGO.bbox = { x0, y0, x1: x1 + 1, y1: y1 + 1 };
   log("INFO", `logo: ${LOGO.name}, ${S.logo.order.length} boja, pozadina ${transparentBg ? "providna" : "obojena"}`);
 }
-const bandT = (i) => i === 0 ? S.logo.base : (S.logo.t[i] ?? .6);
+const RELJEF_MIN = 1; // D23: nivo iznad osnove najmanje 1,0 mm
+const bandT = (i) => i === 0 ? S.logo.base : Math.max(RELJEF_MIN, S.logo.t[i] ?? RELJEF_MIN);
 function buildLogo(reframe = true) {
   clearRoot();
   if (!LOGO.work) setLogoSource(sampleLogo(), "primer");
@@ -1086,12 +1082,13 @@ function buildLogo(reframe = true) {
       bx.globalCompositeOperation = "destination-out"; bx.beginPath(); bx.arc(n / 2, ty, 2.2 * k, 0, 7); bx.fill(); bx.globalCompositeOperation = "source-over";
     }
     const t = bandT(i), cl = LOGO.clusters[order[i]];
-    const geo = new THREE.ExtrudeGeometry(netShapes(big, Smm), { depth: t, bevelEnabled: false, curveSegments: 1 });
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(cl.hex).convertSRGBToLinear(), roughness: .6, metalness: 0 }));
+    const shapes = netShapes(big, Smm), xy = (pts) => pts.map((v) => [+v.x.toFixed(3), +v.y.toFixed(3)]);
+    const geo = new THREE.ExtrudeGeometry(shapes, { depth: t, bevelEnabled: false, curveSegments: 1 });
+    const mesh = new THREE.Mesh(geo, filamentMat());
     mesh.position.z = z; g.add(mesh);
     const area = bx.getImageData(0, 0, n, n).data; let on = 0; for (let p = 3; p < area.length; p += 16) if (area[p] > 127) on++;
     grams += on * 4 / (k * k) * t * MATS[S.mat].dens / 1000;
-    LOGO.bands.push({ z0: z, z1: z + t, name: cl.name, hex: cl.hex });
+    LOGO.bands.push({ z0: z, z1: z + t, name: cl.name, hex: cl.hex, t, konture: shapes.flatMap((sh) => [xy(sh.getPoints()), ...sh.holes.map((hl) => xy(hl.getPoints()))]) });
     z += t;
   }
   LOGO.grams = grams; LOGO.size = [lg.width + 2 * lg.rim, Hmm + 2 * lg.rim + extraTop, z];
@@ -1100,7 +1097,7 @@ function buildLogo(reframe = true) {
   if (lg.extra === "magnet") { const m = new THREE.Mesh(new THREE.CircleGeometry(lg.mag / 2, 40), dark); m.rotation.y = Math.PI; m.position.z = -.02; g.add(m); }
   if (lg.extra === "igla") { const m = new THREE.Mesh(new THREE.PlaneGeometry(26, 4), dark); m.rotation.y = Math.PI; m.position.set(0, Hmm * .15, -.02); g.add(m); }
   g.position.z = -z / 2;
-  drawLogoPreview(); drawPlan();
+  drawLogoPreview();
   if (reframe) frame(Smm * .85, .25, .3);
 }
 function drawLogoPreview() {
@@ -1109,15 +1106,6 @@ function drawLogoPreview() {
   for (let p = 0; p < w * h; p++) { const l = labels[p]; if (l < 0) continue; const col = clusters[l].rgb; im.data[p * 4] = col[0]; im.data[p * 4 + 1] = col[1]; im.data[p * 4 + 2] = col[2]; im.data[p * 4 + 3] = 255; }
   x.putImageData(im, 0, 0);
 }
-function drawPlan() {
-  const el = $("#planbox"); if (!el) return;
-  const on = S.mode === "logo"; el.classList.toggle("on", on); if (!on) return;
-  const k2 = S.printer === "k2", rows = LOGO.bands.map((b, i) =>
-    `<div class="pr"><span class="sw1" style="background:${b.hex}"></span><span>${fmtNum(b.z0, 1)}–${fmtNum(b.z1, 1)} mm</span><b>${b.name}</b></div>${i < LOGO.bands.length - 1 ? `<div class="pc2">${k2 ? "promena" : "pauza"} na ${fmtNum(b.z1, 1)} mm</div>` : ""}`).join("");
-  el.querySelector(".plan").innerHTML = rows;
-  el.querySelector(".lbl").textContent = k2 ? "Plan boja · CFS" : "Plan boja · ručna promena";
-}
-
 // ---------- print recommendations (starting values, calibrate on the real printer) ----------
 const MATS = {
   pla: { n: "PLA", noz: "200–215", bed: "55–60", fan: "100%", dens: 1.24 },
@@ -1684,6 +1672,25 @@ async function ramExport() {
   finally { const b = $("#export"); if (b) { b.disabled = false; b.lastChild.textContent = "Izvezi 3MF"; } }
 }
 
+// Logo: jedan 3MF, jedan filament, bez pauze (server: k3d/logo.py)
+async function logoExport() {
+  const btn = $("#export"); if (btn) { btn.disabled = true; btn.lastChild.textContent = "Izvozim…"; }
+  try {
+    const lg = S.logo, naziv = (LOGO.name || "logo").replace(/\.[^.]+$/, "");
+    const r = await postJSON("/api/logo/izvoz", { stampac: S.printer, naziv: `logo_${naziv}`,
+      slojevi: LOGO.bands.map((b) => ({ t: b.t, konture: b.konture })), magnet: lg.extra === "magnet" ? { d: lg.mag, h: lg.magd } : null });
+    if (!r.fajl) return vd.message(r.error || "Izvoz nije uspeo.");
+    const txt = [`Izvezeno: ${r.fajl}`, `${PRINTERS[S.printer].name} · jedan filament, bez pauze`];
+    if (r.greske.length) txt.push("", "GREŠKE:", ...r.greske);
+    if (r.proveri.length) txt.push("", "Proveri:", ...r.proveri.slice(0, 6));
+    log(r.greske.length ? "ERROR" : "INFO", `logo: izvoz ${r.fajl}`);
+    if (await vd.confirm(txt.join("\n"), { ok: "Otvori folder" })) {
+      const o = await postJSON("/api/ramovi/otvori", { folder: r.folder }); if (!o.ok) vd.message(o.error);
+    }
+  } catch (err) { log("ERROR", "logo: izvoz", err); vd.message("Izvoz nije uspeo. Detalji su u Dnevniku."); }
+  finally { const b = $("#export"); if (b) { b.disabled = false; b.lastChild.textContent = "Izvezi sve"; } }
+}
+
 // ---------- stats bar ----------
 function chip(label, val, bad) { return `<span class="st${bad ? " bad" : ""}"><i>${label}</i>${val}</span>`; }
 function stats() {
@@ -1703,8 +1710,8 @@ function stats() {
     }
   } else if (S.mode === "logo") {
     const [lw, lh, lz] = LOGO.size, fits = lw + 10 <= bed && lh + 10 <= bed, nb = LOGO.bands.length, lg = S.logo;
-    h = chip("Mera", `${fmtNum(lw)} × ${fmtNum(lh)} × ${fmtNum(lz, 1)} mm`) + chip("Boje", fmtNum(nb)) + chip("Promene filamenta", fmtNum(Math.max(0, nb - 1))) +
-      chip("Filament", `~${fmtNum(LOGO.grams, 1)} g`) + chip("Štampa", `~${fmtDur(Math.max(10, LOGO.grams / 8 * 60 + (nb - 1) * (S.printer === "k2" ? 2 : 5)))}`) +
+    h = chip("Mera", `${fmtNum(lw)} × ${fmtNum(lh)} × ${fmtNum(lz, 1)} mm`) + chip("Nivoi", fmtNum(nb)) +
+      chip("Filament", `~${fmtNum(LOGO.grams, 1)} g`) + chip("Štampa", `~${fmtDur(Math.max(10, LOGO.grams / 8 * 60))}`) +
       (lg.extra === "magnet" && lg.base < lg.magd + .6 ? chip("Osnova", "tanja od magneta", true) : chip("Ploča", fits ? PRINTERS[S.printer].name : "ne staje", !fits));
   } else if (S.mode === "box") {
     const b = S.box, g = boxGrams(), fits = b.w + 10 <= bed && b.d + 10 <= bed && b.h <= bed;
@@ -1729,7 +1736,7 @@ function stats() {
 function printList() {
   if (S.mode === "ram") return ramList();
   if (S.mode === "logo") {
-    const [lw, lh, lz] = LOGO.size, lg = S.logo, items = [{ letter: "L", label: "Logo", sub: `${fmtNum(lw)} × ${fmtNum(lh)} × ${fmtNum(lz, 1)} mm · ${LOGO.bands.length} boje`, count: 1 }];
+    const [lw, lh, lz] = LOGO.size, lg = S.logo, items = [{ letter: "L", label: "Logo", sub: `${fmtNum(lw)} × ${fmtNum(lh)} × ${fmtNum(lz, 1)} mm · ${LOGO.bands.length} niv. · jedna boja`, count: 1 }];
     if (lg.extra === "magnet") items[0].sub += ` · džep Ø${fmtNum(lg.mag + .2, 1)} × ${fmtNum(lg.magd + .2, 1)} mm`;
     return items;
   }
@@ -1803,12 +1810,12 @@ function renderSide() {
   } else if (S.mode === "logo") {
     if (!LOGO.work) setLogoSource(sampleLogo(), "primer");
     const lg = S.logo;
-    const rows = lg.order.map((j, i) => { const c = LOGO.clusters[j]; return `<div class="lrow"><span class="sw1" style="background:${c.hex}"></span><span>${i === 0 ? "Osnova · " : ""}${c.name}</span>
-      <input type="number" class="lt" data-i="${i}" min=".2" max="6" step=".2" value="${bandT(i)}"><button class="iconbtn" data-up="${i}"${i === 0 ? " disabled" : ""}><svg class="i"><use href="#t-arrow-up"/></svg></button><button class="iconbtn" data-down="${i}"${i === lg.order.length - 1 ? " disabled" : ""}><svg class="i"><use href="#t-arrow-down"/></svg></button></div>`; }).join("");
+    const rows = lg.order.map((j, i) => { const c = LOGO.clusters[j]; return `<div class="lrow"><span class="sw1" style="background:${c.hex}"></span><span>${i === 0 ? "Osnova" : `Nivo ${i}`}</span>
+      <input type="number" class="lt" data-i="${i}" min="${i === 0 ? ".6" : RELJEF_MIN}" max="6" step=".2" value="${bandT(i)}"><button class="iconbtn" data-up="${i}"${i === 0 ? " disabled" : ""}><svg class="i"><use href="#t-arrow-up"/></svg></button><button class="iconbtn" data-down="${i}"${i === lg.order.length - 1 ? " disabled" : ""}><svg class="i"><use href="#t-arrow-down"/></svg></button></div>`; }).join("");
     html += `<div class="sec"><button class="wide" id="logoIn"><svg class="i"><use href="#t-upload"/></svg>Uvezi logo</button><div class="lname">${LOGO.name}</div></div>
-      <div class="sec"><div class="lbl">Broj boja</div>${seg("lcolors", { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" }, String(lg.colors))}</div>
-      <div class="sec"><div class="lbl">Prepoznate boje</div><canvas id="logoprev" class="lprev"></canvas></div>
-      <div class="sec"><div class="lbl">Slojevi odozdo<b>mm</b></div><div class="lrows">${rows}</div></div>
+      <div class="sec"><div class="lbl">Nivoi reljefa</div>${seg("lcolors", { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" }, String(lg.colors))}</div>
+      <div class="sec"><div class="lbl">Oblasti slike</div><canvas id="logoprev" class="lprev"></canvas></div>
+      <div class="sec"><div class="lbl">Nivoi odozdo · jedna boja<b>mm</b></div><div class="lrows">${rows}</div></div>
       <div class="sec"><div class="lbl">Dodatak</div>${seg("lextra", EXTRAS, lg.extra)}</div>
       ${slider("l_width", "Širina logoa", 15, 200, 1, lg.width, "mm")}${slider("l_rim", "Ivica oko logoa", 0, 6, .5, lg.rim, "mm")}${slider("l_smooth", "Glatkoća ivica", 0, 3, .5, lg.smooth, "")}
       ${lg.extra === "magnet" ? slider("l_mag", "Prečnik magneta", 5, 25, .5, lg.mag, "mm") + slider("l_magd", "Debljina magneta", 1, 5, .5, lg.magd, "mm") : ""}
@@ -1853,7 +1860,6 @@ function rebuildInner(reframe) {
   else if (S.mode === "logo") buildLogo(reframe);
   else if (S.mode === "ram") buildRam(reframe);
   else buildOrn(reframe);
-  if (S.mode !== "logo") $("#planbox").classList.remove("on");
   if (S.mode !== "box") $("#presek").classList.remove("on");
   stats();
 }
@@ -1890,6 +1896,7 @@ $("#side").addEventListener("click", async (e) => {
     log("INFO", `ram: format ${S.ram.format}`); renderSide(); return rebuild(true);
   }
   if (S.mode === "ram" && (b.id === "export" || b.dataset.dl)) return ramExport();
+  if (S.mode === "logo" && (b.id === "export" || b.dataset.dl)) return logoExport();
   if (b.dataset.dl) {
     log("INFO", `izvoz (mokap): ${b.dataset.dl}`);
     return vd.message(`Izvoz: ${b.dataset.dl} (3MF sa podešavanjima štampe).\n\nU mokapu izvoz nije aktivan.`);
@@ -1930,7 +1937,7 @@ $("#side").addEventListener("input", (e) => {
   }
   if (t.classList.contains("lt")) {
     const i = +t.dataset.i, v = parseFloat(t.value); if (!(v > 0)) return;
-    if (i === 0) S.logo.base = v; else S.logo.t[i] = v;
+    if (i === 0) S.logo.base = v; else S.logo.t[i] = Math.max(RELJEF_MIN, v);
     clearTimeout(window._ornT); window._ornT = setTimeout(() => rebuild(false), 250); return;
   }
   if (t.dataset.r) {

@@ -166,6 +166,21 @@ def ram_izvoz(body):
             "error": "Provera 3MF je našla greške (detalji u dnevniku)." if greske else None}
 
 
+def logo_izvoz(body):
+    """Logo jednobojno (D15/D23): jedan 3MF u data/izvoz/logo/, bez pauze, jedan filament."""
+    from k3d import logo
+    try:
+        rez = logo.izvezi(body, IZVOZ / "logo")
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+    log.info("logo: izvoz %s (%s), %d grešaka", rez["fajl"], body.get("stampac"), len(rez["greske"]))
+    for msg in rez["greske"]:
+        log.error("logo: provera %s: %s", rez["fajl"], msg)
+    return {"ok": rez["ok"], "folder": rez["folder"], "fajl": rez["fajl"], "mera": rez["mera"],
+            "greske": rez["greske"], "proveri": rez["proveri"],
+            "error": "Provera 3MF je našla greške (detalji u dnevniku)." if rez["greske"] else None}
+
+
 def otvori_folder(path):
     p = Path(path).resolve()
     if IZVOZ.resolve() not in p.parents or not p.is_dir():
@@ -229,7 +244,8 @@ def make_server(shutdown):
                 return self._json({"ok": r.get("ok"), "changed": r.get("changed"),
                                    "error": None if r.get("ok") else "Ažuriranje nije uspelo (detalji u dnevniku)."})
             ram = {"/api/ramovi/proracun": ram_proracun, "/api/ramovi/izvoz": ram_izvoz,
-                   "/api/ramovi/otvori": lambda b: otvori_folder(b.get("folder") or "")}.get(self.path)
+                   "/api/ramovi/otvori": lambda b: otvori_folder(b.get("folder") or ""),
+                   "/api/logo/izvoz": logo_izvoz}.get(self.path)
             if ram:
                 try:
                     return self._json(ram(body))
@@ -238,7 +254,8 @@ def make_server(shutdown):
                     return self._json({"ok": False, "error": f"Nedostaje biblioteka ({e.name}). Pokreni ažuriranje ili pip install -r requirements.txt."})
                 except Exception:
                     log.exception("ramovi: %s", self.path)
-                    return self._json({"ok": False, "error": "Ram nije napravljen (detalji u dnevniku)."})
+                    return self._json({"ok": False, "error": ("Logo" if "/logo/" in self.path else "Ram")
+                                       + " nije napravljen (detalji u dnevniku)."})
             self._json({"error": "not found"}, 404)
 
     return ThreadingHTTPServer(("127.0.0.1", PORT), H)
