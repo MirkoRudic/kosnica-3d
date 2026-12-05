@@ -124,3 +124,27 @@ def test_magnet_deblji_od_osnove_nema_izvoza(server):
     posle = set((izvoz / "logo").glob("*.3mf")) if (izvoz / "logo").exists() else set()
     assert posle == pre
 
+
+def test_xss_ime_loga_i_svg(server, tmp_path):
+    """QA 05.12 K4/B1: ime fajla loga i SVG svog oblika ne izvršavaju JavaScript."""
+    url, _ = server
+    from PIL import Image
+    import io
+    buf = io.BytesIO(); Image.new("RGB", (64, 64), "red").save(buf, "PNG")
+    ime = '<img src=x onerror="window.__xss1=1">.png'
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0 L10 0 L10 10 Z" onclick="window.__xss3=1">'
+           '<image href="x" onerror="window.__xss2=1"/><script>window.__xss4=1</script></path></svg>')
+    with sync_api.sync_playwright() as pw:
+        b, page, greske = _otvori(pw, url)
+        page.set_input_files("#logoFile", files=[{"name": ime, "mimeType": "image/png", "buffer": buf.getvalue()}])
+        page.wait_for_timeout(800)
+        assert ime in page.inner_text(".lname")
+        page.click('.tabs button[data-mode="orn"]')
+        page.set_input_files("#svgIn", files=[{"name": "zlo.svg", "mimeType": "image/svg+xml", "buffer": svg.encode()}])
+        page.wait_for_timeout(1000)
+        assert page.evaluate("Array.isArray(O.custom) && O.custom.length > 10")
+        page.evaluate("document.querySelectorAll('svg path').forEach(p => p.dispatchEvent(new MouseEvent('click')))")
+        page.wait_for_timeout(300)
+        assert page.evaluate("[window.__xss1, window.__xss2, window.__xss3, window.__xss4]") == [None] * 4
+        assert not greske, greske
+        b.close()

@@ -1446,7 +1446,10 @@ async function importSvg(file) {
   if (!el) throw new Error("SVG has no shape element");
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
   svg.setAttribute("style", "position:absolute;width:0;height:0;visibility:hidden");
-  const node = document.importNode(el, true); svg.appendChild(node); document.body.appendChild(svg);
+  // samo oblik, bez dece, skripti, on* atributa i spoljnih href (QA 05.12 B1): nov element sa geometrijom
+  const node = document.createElementNS(ns, el.localName);
+  for (const a of ["d", "points", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "transform"]) { const v = el.getAttribute(a); if (v != null) node.setAttribute(a, v); }
+  svg.appendChild(node); document.body.appendChild(svg);
   try {
     const len = node.getTotalLength(), raw = [];
     for (let i = 0; i < 300; i++) { const p = node.getPointAtLength(len * i / 300); raw.push([p.x, p.y]); }
@@ -1821,7 +1824,7 @@ function renderSide() {
     const lg = S.logo;
     const rows = lg.order.map((j, i) => { const c = LOGO.clusters[j]; return `<div class="lrow"><span class="sw1" style="background:${c.hex}"></span><span>${i === 0 ? "Osnova" : `Nivo ${i}`}</span>
       <input type="number" class="lt" data-i="${i}" min="${i === 0 ? ".6" : RELJEF_MIN}" max="6" step=".2" value="${bandT(i)}"><button class="iconbtn" data-up="${i}"${i === 0 ? " disabled" : ""}><svg class="i"><use href="#t-arrow-up"/></svg></button><button class="iconbtn" data-down="${i}"${i === lg.order.length - 1 ? " disabled" : ""}><svg class="i"><use href="#t-arrow-down"/></svg></button></div>`; }).join("");
-    html += `<div class="sec"><button class="wide" id="logoIn"><svg class="i"><use href="#t-upload"/></svg>Uvezi logo</button><div class="lname">${LOGO.name}</div></div>
+    html += `<div class="sec"><button class="wide" id="logoIn"><svg class="i"><use href="#t-upload"/></svg>Uvezi logo</button><div class="lname">${esc(LOGO.name || "")}</div></div>
       <div class="sec"><div class="lbl">Nivoi reljefa</div>${seg("lcolors", { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" }, String(lg.colors))}</div>
       <div class="sec"><div class="lbl">Oblasti slike</div><canvas id="logoprev" class="lprev"></canvas></div>
       <div class="sec"><div class="lbl">Nivoi odozdo · jedna boja<b>mm</b></div><div class="lrows">${rows}</div></div>
@@ -1993,7 +1996,8 @@ $("#svgIn").addEventListener("change", async (e) => {
 
 // ---------- Podešavanja (UI12, V1) ----------
 const fmtBytes = (b) => b < 1024 ? `${fmtNum(b)} B` : b < 1048576 ? `${fmtNum(b / 1024, 1)} KB` : `${fmtNum(b / 1048576, 1)} MB`;
-const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+// function (ne const): koristi se i u renderSide pre ove linije
+function esc(t) { return String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 const SET = { tab: "opste", day: null, filter: "sve", older: "30" };
 function openSettings() {
   const ov = document.createElement("div"); ov.className = "set-ov";
