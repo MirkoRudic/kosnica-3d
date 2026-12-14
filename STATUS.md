@@ -1,9 +1,10 @@
 # Košnica 3D — stanje (01.12.2026)
 
-Verzija **0.11.3**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-3d`, port 8801, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **0.11.5**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-3d`, port 8801, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md` i `RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 14.12 (0.11.5): Instalacija git kopije po P14: `Install Kosnica 3D.vbs` + `install.pyw` (modul `moduli/install/`); `instaliraj.bat` izbačen — posle njega nije bilo prečice na Desktopu. Nije pokretano na Windows-u (ne znam da li radi dok Mirko ne proba).
 - 01.12 (0.11.3): update — ponovni pull kad ga prekine istovremena provera.
 - 01.12: pregled stanja (QA R20, bez popravki) — nalazi ispod u „Otvoreno“, detalji u `QUALITY_REPORT.md`.
 - 01.12 (0.11.2): ponovo pip (pywebview nije bio instaliran, app radila u Edge rezervi).

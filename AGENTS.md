@@ -20,7 +20,7 @@ Primeri pravih 3MF fajlova iz Creality Print-a su u `moduli/model3d/primeri/`.
 - Port **8801** (upisan u `APPLICATIONS.md`).
 - Pokretanje: `Kosnica3D.vbs`.
   - Pravi i osvežava prečicu „Košnica 3D“ na Desktopu.
-  - Bez `.venv` prvo pokreće `instaliraj.bat` (venv + `requirements.txt`: pystray, pillow, numpy, manifold3d, shapely, trimesh, matplotlib). Pri ažuriranju `update.py` sam pokrene pip kad se `requirements.txt` promeni.
+  - Instalacija (P14): `Install Kosnica 3D.vbs` → `install.pyw` (modul `moduli/install/`); bez `.venv` i `Kosnica3D.vbs` pokreće nju (venv + `requirements.txt`: pystray, pillow, numpy, manifold3d, shapely, trimesh, matplotlib). Pri ažuriranju `update.py` sam pokrene pip kad se `requirements.txt` promeni.
 - Ranije je app bila strana (artifact) na claude.ai. Od 23.11.2026 je lokalna app, kao Nadzor i Print (Mirkova odluka).
 - Kasnije je plan da ide i na sajt radionice (vidi projektni dokument `sajt-radionice-koraci.md`).
 

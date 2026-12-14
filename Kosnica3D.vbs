@@ -1,5 +1,5 @@
 ' Kosnica 3D: pokrece lokalnu app bez prozora konzole i drzi precicu na Desktopu.
-' Prvo pokretanje (nema .venv) ide preko instaliraj.bat.
+' Prvo pokretanje (nema .venv) ide preko "Install Kosnica 3D.vbs" (P14).
 Option Explicit
 Dim fso, ljuska, mapa, pyw, precica, ikona
 Set fso = CreateObject("Scripting.FileSystemObject")
@@ -22,5 +22,5 @@ On Error GoTo 0
 If fso.FileExists(pyw) Then
     ljuska.Run """" & pyw & """ """ & mapa & "\kosnica3d.pyw""", 0, False
 Else
-    ljuska.Run """" & mapa & "\instaliraj.bat""", 1, False
+    ljuska.Run "wscript.exe """ & mapa & "\Install Kosnica 3D.vbs""", 1, False
 End If
