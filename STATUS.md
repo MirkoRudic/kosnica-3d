@@ -1,9 +1,10 @@
 # Košnica 3D — stanje (01.12.2026)
 
-Verzija **0.11.5**. Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-3d`, port 8801, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
+Verzija **0.11.6** (grana `ui33-37`, nije spojena). Računar u radionici `desktop-fk7e7jt`, `C:\Users\zzroz\Desktop\VAJB\kosnica-3d`, port 8801, git klon ovog repoa, ažuriranje iz Podešavanja → Verzija.
 Nastavak u novom četu: pročitaj `AGENTS.md`, `SPECIFICATION.md`, ovaj fajl; pravila `vajb-osnova/RULES.md` i `RULES_3D_PRINTING.md`.
 
 ## Poslednje urađeno
+- 17.12 (0.11.6): RULES_UI UI33–UI37 — pill.js (režimi i svi izbori klize), hold.js (brisanje dnevnika), slojevi `--raised`, krive i smanjen pokret, UI27 i UI37 iz base.css 1.10 (prepisano u `index.html`). Usklađena verzija u `index.html` (bila 0.11.4). Proba u Chrome-u (Linux); Windows nije proveren.
 - 14.12 (0.11.5): Instalacija git kopije po P14: `Install Kosnica 3D.vbs` + `install.pyw` (modul `moduli/install/`); `instaliraj.bat` izbačen — posle njega nije bilo prečice na Desktopu. Nije pokretano na Windows-u (ne znam da li radi dok Mirko ne proba).
 - 01.12 (0.11.3): update — ponovni pull kad ga prekine istovremena provera.
 - 01.12: pregled stanja (QA R20, bez popravki) — nalazi ispod u „Otvoreno“, detalji u `QUALITY_REPORT.md`.

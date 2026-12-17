@@ -11,7 +11,7 @@ Pravljenje modela za 3D štampu u radionici Ožiljak bez CAD programa: biram vrs
 - X na prozoru → app se ugasi (kao Ugasi). Prečica dok app radi → isti prozor dođe napred.
 - Zaglavlje: režimi **HSW**, **Ornament**, **Kutija**, **Logo**, **Ramovi**; izbor štampača (K1/K2) menja granice ploče i plan boja.
 - Svaki režim: 3D prikaz (okretanje mišem), spisak delova za štampu sa preuzimanjem po delu i „Izvezi sve“, preporuke štampe po delu i materijalu (PLA, PETG, ASA, Silk) označene „polazno“, težina i procena.
-- Podešavanja (zupčanik): tema, štampač, dnevnik, verzija i ažuriranje.
+- Podešavanja (zupčanik): tema, štampač, dnevnik (brisanje starijih držanjem dugmeta ~1 s, bez potvrde — UI33), verzija i ažuriranje.
 
 ## 2. HSW (zidna mreža šestougaonih ćelija)
 - **Projekat**: unesem zid (širina × visina) → app ga deli na jednake panele koji staju na ploču izabranog štampača; spisak štampe grupisan.
